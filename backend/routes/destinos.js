@@ -10,7 +10,7 @@ router.get("/", (req, res) => {
             iddestino AS id_destino,
             nombre,
             pais AS ubicacion,
-            descripcion AS precio
+            precio
         FROM destinos
     `;
 
@@ -30,34 +30,30 @@ router.get("/", (req, res) => {
 router.post("/", (req, res) => {
     const { nombre, ubicacion, precio } = req.body;
 
-    if (!nombre || !ubicacion || !precio) {
+    if (!nombre || !ubicacion || precio === undefined || precio === "") {
         return res.status(400).json({
             mensaje: "Completa todos los campos"
         });
     }
 
     const sql = `
-        INSERT INTO destinos (nombre, pais, descripcion)
-        VALUES (?, ?, ?)
+        INSERT INTO destinos (nombre, pais, descripcion, precio)
+        VALUES (?, ?, '', ?)
     `;
 
-    conexion.query(
-        sql,
-        [nombre, ubicacion, String(precio)],
-        (error, resultado) => {
-            if (error) {
-                return res.status(500).json({
-                    mensaje: "Error al registrar destino",
-                    error: error.message
-                });
-            }
-
-            res.status(201).json({
-                mensaje: "Destino registrado correctamente",
-                id_destino: resultado.insertId
+    conexion.query(sql, [nombre, ubicacion, precio], (error, resultado) => {
+        if (error) {
+            return res.status(500).json({
+                mensaje: "Error al registrar destino",
+                error: error.message
             });
         }
-    );
+
+        res.status(201).json({
+            mensaje: "Destino registrado correctamente",
+            id_destino: resultado.insertId
+        });
+    });
 });
 
 // EDITAR DESTINO
@@ -65,7 +61,7 @@ router.put("/:id", (req, res) => {
     const { nombre, ubicacion, precio } = req.body;
     const id = req.params.id;
 
-    if (!nombre || !ubicacion || !precio) {
+    if (!nombre || !ubicacion || precio === undefined || precio === "") {
         return res.status(400).json({
             mensaje: "Completa todos los campos"
         });
@@ -73,32 +69,28 @@ router.put("/:id", (req, res) => {
 
     const sql = `
         UPDATE destinos
-        SET nombre = ?, pais = ?, descripcion = ?
+        SET nombre = ?, pais = ?, precio = ?
         WHERE iddestino = ?
     `;
 
-    conexion.query(
-        sql,
-        [nombre, ubicacion, String(precio), id],
-        (error, resultado) => {
-            if (error) {
-                return res.status(500).json({
-                    mensaje: "Error al actualizar destino",
-                    error: error.message
-                });
-            }
-
-            if (resultado.affectedRows === 0) {
-                return res.status(404).json({
-                    mensaje: "No se encontró el destino"
-                });
-            }
-
-            res.json({
-                mensaje: "Destino actualizado correctamente"
+    conexion.query(sql, [nombre, ubicacion, precio, id], (error, resultado) => {
+        if (error) {
+            return res.status(500).json({
+                mensaje: "Error al actualizar destino",
+                error: error.message
             });
         }
-    );
+
+        if (resultado.affectedRows === 0) {
+            return res.status(404).json({
+                mensaje: "No se encontró el destino"
+            });
+        }
+
+        res.json({
+            mensaje: "Destino actualizado correctamente"
+        });
+    });
 });
 
 // ELIMINAR DESTINO

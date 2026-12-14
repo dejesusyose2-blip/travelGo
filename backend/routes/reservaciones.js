@@ -50,13 +50,11 @@ router.post("/", (req, res) => {
         });
     }
 
-    const sql = `
-    INSERT INTO reservaciones
-    (cliente, fecha_reservacion, personas, total, iddestino)
-    VALUES (?, ?, ?, ?, ?)
-`;
+      const sql = `
+        INSERT INTO reservaciones
+        (cliente, fecha_reservacion, personas, total, iddestino)
+        VALUES (?, ?, ?, ?, ?)
     `;
-
     conexion.query(
         sql,
         [nombre_cliente, fecha_viaje, cantidad_personas, total, id_destino],

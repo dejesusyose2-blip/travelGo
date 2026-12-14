@@ -11,6 +11,12 @@ const emptyForm = {
   id_destino: ''
 };
 
+const formatoDinero = (cantidad) =>
+  Number(cantidad || 0).toLocaleString('es-MX', {
+    style: 'currency',
+    currency: 'MXN'
+  });
+
 export function Reservaciones() {
   const [reservaciones, setReservaciones] = useState([]);
   const [destinos, setDestinos] = useState([]);
@@ -36,7 +42,6 @@ export function Reservaciones() {
 
       setReservaciones(await resReservaciones.json());
       setDestinos(await resDestinos.json());
-
     } catch (err) {
       setError(err.message);
     }
@@ -46,10 +51,20 @@ export function Reservaciones() {
     cargar();
   }, []);
 
-  // BUSCAR RESERVACIÓN POR ID
-  const reservacionesFiltradas = reservaciones.filter((item) =>
-    String(item.id_reservacion).includes(buscarId.trim())
+  // DESTINO Y CÁLCULOS AUTOMÁTICOS
+  const destinoSeleccionado = destinos.find(
+    (item) => String(item.id_destino) === String(form.id_destino)
   );
+
+  const precioPersona = Number(destinoSeleccionado?.precio || 0);
+  const cantidadPersonas = Number(form.cantidad_personas || 0);
+  const total = precioPersona * cantidadPersonas;
+
+  // BÚSQUEDA EXACTA POR ID
+  const reservacionesFiltradas = reservaciones.filter((item) => {
+    if (!buscarId.trim()) return true;
+    return String(item.id_reservacion) === buscarId.trim();
+  });
 
   // CAPTURAR DATOS
   const handleChange = (event) => {
@@ -98,7 +113,6 @@ export function Reservaciones() {
       setBuscarId('');
 
       await cargar();
-
     } catch (err) {
       setError(err.message);
     }
@@ -124,6 +138,7 @@ export function Reservaciones() {
     setEditingId(null);
     setForm(emptyForm);
     setMessage('');
+    setError('');
   };
 
   // ELIMINAR
@@ -153,15 +168,27 @@ export function Reservaciones() {
       }
 
       await cargar();
-
     } catch (err) {
       setError(err.message);
     }
   };
 
+  // PRECIO POR PERSONA EN CADA RESERVACIÓN
+  const obtenerPrecioPersona = (item) => {
+    const destino = destinos.find(
+      (d) => String(d.id_destino) === String(item.id_destino)
+    );
+
+    if (destino) return Number(destino.precio || 0);
+
+    const personas = Number(item.cantidad_personas || 0);
+    const totalGuardado = Number(item.total || 0);
+
+    return personas > 0 ? totalGuardado / personas : 0;
+  };
+
   return (
     <main className="admin-page">
-
       <h1>Administración de reservaciones</h1>
 
       {message && (
@@ -176,7 +203,6 @@ export function Reservaciones() {
 
         {/* FORMULARIO */}
         <form className="admin-form" onSubmit={handleSubmit}>
-
           <h2>
             {editingId ? 'Editar reservación' : 'Registrar reservación'}
           </h2>
@@ -235,8 +261,31 @@ export function Reservaciones() {
             </select>
           </label>
 
-          <div className="form-actions">
+          {/* PRECIO POR PERSONA */}
+          <label>
+            Precio por persona
+            <input
+              type="text"
+              value={
+                destinoSeleccionado
+                  ? formatoDinero(precioPersona)
+                  : 'Selecciona un destino'
+              }
+              readOnly
+            />
+          </label>
 
+          {/* TOTAL AUTOMÁTICO */}
+          <label>
+            Total de la reservación
+            <input
+              type="text"
+              value={formatoDinero(total)}
+              readOnly
+            />
+          </label>
+
+          <div className="form-actions">
             <button className="primary-button button" type="submit">
               {editingId ? 'Actualizar reservación' : 'Guardar reservación'}
             </button>
@@ -250,18 +299,14 @@ export function Reservaciones() {
                 Cancelar
               </button>
             )}
-
           </div>
         </form>
 
         {/* TABLA Y BUSCADOR */}
         <div className="admin-table-wrap">
-
           <h2>Reservaciones registradas</h2>
 
-          {/* BUSCADOR POR ID */}
           <div className="buscador">
-
             <input
               type="number"
               placeholder="Buscar reservación por ID..."
@@ -275,13 +320,10 @@ export function Reservaciones() {
             >
               Limpiar
             </button>
-
           </div>
 
           {reservacionesFiltradas.length > 0 ? (
-
             <table className="admin-table">
-
               <thead>
                 <tr>
                   <th>ID</th>
@@ -289,29 +331,27 @@ export function Reservaciones() {
                   <th>Fecha</th>
                   <th>Personas</th>
                   <th>Destino</th>
-                  <th>Precio</th>
+                  <th>Precio por persona</th>
+                  <th>Total</th>
                   <th>Acciones</th>
                 </tr>
               </thead>
 
               <tbody>
                 {reservacionesFiltradas.map((item) => (
-
                   <tr key={item.id_reservacion}>
-
                     <td>{item.id_reservacion}</td>
                     <td>{item.nombre_cliente}</td>
                     <td>{String(item.fecha_viaje).slice(0, 10)}</td>
                     <td>{item.cantidad_personas}</td>
                     <td>{item.destino}</td>
-
                     <td>
-                      ${Number(item.precio).toLocaleString('es-MX')}
+                      {formatoDinero(obtenerPrecioPersona(item))}
                     </td>
+                    <td>{formatoDinero(item.total)}</td>
 
                     <td>
                       <div className="row-actions">
-
                         <button
                           type="button"
                           className="edit-button"
@@ -327,25 +367,17 @@ export function Reservaciones() {
                         >
                           Eliminar
                         </button>
-
                       </div>
                     </td>
-
                   </tr>
-
                 ))}
               </tbody>
-
             </table>
-
           ) : (
-
             <div className="empty-state">
               No se encontraron reservaciones con ese ID.
             </div>
-
           )}
-
         </div>
       </div>
     </main>

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 
 const API_URL = 'https://travelgo-backend-wsel.onrender.com/api/destinos';
+
 const formularioVacio = {
   nombre: '',
   ubicacion: '',
@@ -36,10 +37,12 @@ export function Destinos() {
     cargarDestinos();
   }, []);
 
-  // FILTRAR DESTINOS POR ID
-  const destinosFiltrados = destinos.filter((item) =>
-    String(item.id_destino).includes(buscarId.trim())
-  );
+  // BÚSQUEDA EXACTA POR ID
+  const destinosFiltrados = destinos.filter((item) => {
+    if (!buscarId.trim()) return true;
+
+    return String(item.id_destino) === buscarId.trim();
+  });
 
   // CAPTURAR DATOS DEL FORMULARIO
   const handleChange = (event) => {
@@ -107,6 +110,7 @@ export function Destinos() {
     setEditingId(null);
     setForm(formularioVacio);
     setMensaje('');
+    setError('');
   };
 
   // ELIMINAR DESTINO
@@ -277,9 +281,7 @@ export function Destinos() {
                   <tr key={item.id_destino}>
 
                     <td>{item.id_destino}</td>
-
                     <td>{item.nombre}</td>
-
                     <td>{item.ubicacion}</td>
 
                     <td>

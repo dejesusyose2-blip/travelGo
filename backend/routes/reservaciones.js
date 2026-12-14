@@ -7,17 +7,18 @@ const conexion = require("../config/db");
 router.get("/", (req, res) => {
     const sql = `
         SELECT
-            r.id_reservacion,
-            r.nombre_cliente,
-            r.fecha_viaje,
-            r.cantidad_personas,
-            r.id_destino,
+            r.idreservacion AS id_reservacion,
+            r.cliente AS nombre_cliente,
+            r.fechareservacion AS fecha_viaje,
+            r.personas AS cantidad_personas,
+            r.total,
+            r.iddestino AS id_destino,
             d.nombre AS destino,
-            d.ubicacion,
-            d.precio
+            d.pais AS ubicacion,
+            d.descripcion
         FROM reservaciones r
         INNER JOIN destinos d
-        ON r.id_destino = d.id_destino
+        ON r.iddestino = d.iddestino
     `;
 
     conexion.query(sql, (error, resultados) => {
@@ -38,11 +39,12 @@ router.post("/", (req, res) => {
         nombre_cliente,
         fecha_viaje,
         cantidad_personas,
+        total,
         id_destino
     } = req.body;
 
     if (!nombre_cliente || !fecha_viaje ||
-        !cantidad_personas || !id_destino) {
+        !cantidad_personas || total == null || !id_destino) {
         return res.status(400).json({
             mensaje: "Completa todos los campos"
         });
@@ -50,13 +52,13 @@ router.post("/", (req, res) => {
 
     const sql = `
         INSERT INTO reservaciones
-        (nombre_cliente, fecha_viaje, cantidad_personas, id_destino)
-        VALUES (?, ?, ?, ?)
+        (cliente, fechareservacion, personas, total, iddestino)
+        VALUES (?, ?, ?, ?, ?)
     `;
 
     conexion.query(
         sql,
-        [nombre_cliente, fecha_viaje, cantidad_personas, id_destino],
+        [nombre_cliente, fecha_viaje, cantidad_personas, total, id_destino],
         (error, resultado) => {
             if (error) {
                 return res.status(500).json({
@@ -81,11 +83,12 @@ router.put("/:id", (req, res) => {
         nombre_cliente,
         fecha_viaje,
         cantidad_personas,
+        total,
         id_destino
     } = req.body;
 
     if (!nombre_cliente || !fecha_viaje ||
-        !cantidad_personas || !id_destino) {
+        !cantidad_personas || total == null || !id_destino) {
         return res.status(400).json({
             mensaje: "Completa todos los campos"
         });
@@ -93,16 +96,17 @@ router.put("/:id", (req, res) => {
 
     const sql = `
         UPDATE reservaciones
-        SET nombre_cliente = ?,
-            fecha_viaje = ?,
-            cantidad_personas = ?,
-            id_destino = ?
-        WHERE id_reservacion = ?
+        SET cliente = ?,
+            fechareservacion = ?,
+            personas = ?,
+            total = ?,
+            iddestino = ?
+        WHERE idreservacion = ?
     `;
 
     conexion.query(
         sql,
-        [nombre_cliente, fecha_viaje, cantidad_personas, id_destino, id],
+        [nombre_cliente, fecha_viaje, cantidad_personas, total, id_destino, id],
         (error, resultado) => {
             if (error) {
                 return res.status(500).json({
@@ -130,7 +134,7 @@ router.delete("/:id", (req, res) => {
 
     const sql = `
         DELETE FROM reservaciones
-        WHERE id_reservacion = ?
+        WHERE idreservacion = ?
     `;
 
     conexion.query(sql, [id], (error, resultado) => {

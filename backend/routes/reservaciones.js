@@ -9,7 +9,7 @@ router.get("/", (req, res) => {
         SELECT
             r.idreservacion AS id_reservacion,
             r.cliente AS nombre_cliente,
-           r.fecha_reservacion AS fecha_viaje,
+            r.fecha_reservacion AS fecha_viaje,
             r.personas AS cantidad_personas,
             r.total,
             r.iddestino AS id_destino,
@@ -19,6 +19,7 @@ router.get("/", (req, res) => {
         FROM reservaciones r
         INNER JOIN destinos d
         ON r.iddestino = d.iddestino
+        ORDER BY r.idreservacion DESC
     `;
 
     conexion.query(sql, (error, resultados) => {
@@ -39,30 +40,54 @@ router.post("/", (req, res) => {
         nombre_cliente,
         fecha_viaje,
         cantidad_personas,
-        total,
         id_destino
-    } = req.body;
+    } = req.body || {};
 
-    if (!nombre_cliente || !fecha_viaje ||
-        !cantidad_personas || total == null || !id_destino) {
+    const personas = Number(cantidad_personas);
+    const destino = Number(id_destino);
+
+    if (
+        typeof nombre_cliente !== "string" ||
+        !nombre_cliente.trim() ||
+        !fecha_viaje ||
+        !Number.isInteger(personas) ||
+        personas < 1 ||
+        !Number.isInteger(destino) ||
+        destino < 1
+    ) {
         return res.status(400).json({
-            mensaje: "Completa todos los campos"
+            mensaje: "Completa todos los campos correctamente"
         });
     }
 
-      const sql = `
+    const sql = `
         INSERT INTO reservaciones
         (cliente, fecha_reservacion, personas, total, iddestino)
-        VALUES (?, ?, ?, ?, ?)
+        SELECT ?, ?, ?, precio * ?, iddestino
+        FROM destinos
+        WHERE iddestino = ?
     `;
+
     conexion.query(
         sql,
-        [nombre_cliente, fecha_viaje, cantidad_personas, total, id_destino],
+        [
+            nombre_cliente.trim(),
+            fecha_viaje,
+            personas,
+            personas,
+            destino
+        ],
         (error, resultado) => {
             if (error) {
                 return res.status(500).json({
                     mensaje: "Error al registrar reservación",
                     error: error.message
+                });
+            }
+
+            if (resultado.affectedRows === 0) {
+                return res.status(400).json({
+                    mensaje: "El destino seleccionado no existe"
                 });
             }
 
@@ -76,36 +101,57 @@ router.post("/", (req, res) => {
 
 // EDITAR RESERVACIÓN
 router.put("/:id", (req, res) => {
-    const id = req.params.id;
+    const id = Number(req.params.id);
 
     const {
         nombre_cliente,
         fecha_viaje,
         cantidad_personas,
-        total,
         id_destino
-    } = req.body;
+    } = req.body || {};
 
-    if (!nombre_cliente || !fecha_viaje ||
-        !cantidad_personas || total == null || !id_destino) {
+    const personas = Number(cantidad_personas);
+    const destino = Number(id_destino);
+
+    if (
+        !Number.isInteger(id) ||
+        id < 1 ||
+        typeof nombre_cliente !== "string" ||
+        !nombre_cliente.trim() ||
+        !fecha_viaje ||
+        !Number.isInteger(personas) ||
+        personas < 1 ||
+        !Number.isInteger(destino) ||
+        destino < 1
+    ) {
         return res.status(400).json({
-            mensaje: "Completa todos los campos"
+            mensaje: "Completa todos los campos correctamente"
         });
     }
 
     const sql = `
-        UPDATE reservaciones
-        SET cliente = ?,
-            fecha_reservacion = ?,
-            personas = ?,
-            total = ?,
-            iddestino = ?
-        WHERE idreservacion = ?
+        UPDATE reservaciones r
+        INNER JOIN destinos d
+        ON d.iddestino = ?
+        SET
+            r.cliente = ?,
+            r.fecha_reservacion = ?,
+            r.personas = ?,
+            r.total = d.precio * ?,
+            r.iddestino = d.iddestino
+        WHERE r.idreservacion = ?
     `;
 
     conexion.query(
         sql,
-        [nombre_cliente, fecha_viaje, cantidad_personas, total, id_destino, id],
+        [
+            destino,
+            nombre_cliente.trim(),
+            fecha_viaje,
+            personas,
+            personas,
+            id
+        ],
         (error, resultado) => {
             if (error) {
                 return res.status(500).json({
@@ -116,7 +162,7 @@ router.put("/:id", (req, res) => {
 
             if (resultado.affectedRows === 0) {
                 return res.status(404).json({
-                    mensaje: "No se encontró la reservación"
+                    mensaje: "No se encontró la reservación o el destino"
                 });
             }
 
@@ -129,7 +175,13 @@ router.put("/:id", (req, res) => {
 
 // ELIMINAR RESERVACIÓN
 router.delete("/:id", (req, res) => {
-    const id = req.params.id;
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id < 1) {
+        return res.status(400).json({
+            mensaje: "ID de reservación inválido"
+        });
+    }
 
     const sql = `
         DELETE FROM reservaciones

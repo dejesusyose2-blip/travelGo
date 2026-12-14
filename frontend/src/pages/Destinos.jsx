@@ -1,8 +1,7 @@
 
 import { useEffect, useState } from 'react';
 
-const API_URL = 'http://localhost:3001/api/destinos';
-
+const API_URL = 'https://travelgo-backend-wsel.onrender.com/api/destinos';
 const formularioVacio = {
   nombre: '',
   ubicacion: '',

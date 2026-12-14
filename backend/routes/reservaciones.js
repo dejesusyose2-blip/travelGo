@@ -51,9 +51,10 @@ router.post("/", (req, res) => {
     }
 
     const sql = `
-        INSERT INTO reservaciones
-        (cliente, fechareservacion, personas, total, iddestino)
-        VALUES (?, ?, ?, ?, ?)
+    INSERT INTO reservaciones
+    (cliente, fecha_reservacion, personas, total, iddestino)
+    VALUES (?, ?, ?, ?, ?)
+`;
     `;
 
     conexion.query(
@@ -97,7 +98,7 @@ router.put("/:id", (req, res) => {
     const sql = `
         UPDATE reservaciones
         SET cliente = ?,
-            fechareservacion = ?,
+            fecha_reservacion = ?,
             personas = ?,
             total = ?,
             iddestino = ?

@@ -9,7 +9,7 @@ router.get("/", (req, res) => {
         SELECT
             r.idreservacion AS id_reservacion,
             r.cliente AS nombre_cliente,
-            r.fechareservacion AS fecha_viaje,
+           r.fecha_reservacion AS fecha_viaje,
             r.personas AS cantidad_personas,
             r.total,
             r.iddestino AS id_destino,

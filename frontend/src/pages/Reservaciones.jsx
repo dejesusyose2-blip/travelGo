@@ -1,8 +1,8 @@
 
 import { useEffect, useState } from 'react';
 
-const API_URL = 'http://localhost:3001/api/reservaciones';
-const DESTINOS_URL = 'http://localhost:3001/api/destinos';
+const API_URL = 'https://travelgo-backend-wsel.onrender.com/api/reservaciones';
+const DESTINOS_URL = 'https://travelgo-backend-wsel.onrender.com/api/destinos';
 
 const emptyForm = {
   nombre_cliente: '',

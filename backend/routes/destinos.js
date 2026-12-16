@@ -29,8 +29,16 @@ router.get("/", (req, res) => {
 // REGISTRAR DESTINO
 router.post("/", (req, res) => {
     const { nombre, ubicacion, precio } = req.body;
+    const precioNumerico = Number(precio);
 
-    if (!nombre || !ubicacion || precio === undefined || precio === "") {
+    if (
+        typeof nombre !== "string" ||
+        !nombre.trim() ||
+        typeof ubicacion !== "string" ||
+        !ubicacion.trim() ||
+        !Number.isFinite(precioNumerico) ||
+        precioNumerico < 0
+    ) {
         return res.status(400).json({
             mensaje: "Completa todos los campos"
         });
@@ -41,7 +49,7 @@ router.post("/", (req, res) => {
         VALUES (?, ?, '', ?)
     `;
 
-    conexion.query(sql, [nombre, ubicacion, precio], (error, resultado) => {
+    conexion.query(sql, [nombre.trim(), ubicacion.trim(), precioNumerico], (error, resultado) => {
         if (error) {
             return res.status(500).json({
                 mensaje: "Error al registrar destino",
@@ -60,8 +68,16 @@ router.post("/", (req, res) => {
 router.put("/:id", (req, res) => {
     const { nombre, ubicacion, precio } = req.body;
     const id = req.params.id;
+    const precioNumerico = Number(precio);
 
-    if (!nombre || !ubicacion || precio === undefined || precio === "") {
+    if (
+        typeof nombre !== "string" ||
+        !nombre.trim() ||
+        typeof ubicacion !== "string" ||
+        !ubicacion.trim() ||
+        !Number.isFinite(precioNumerico) ||
+        precioNumerico < 0
+    ) {
         return res.status(400).json({
             mensaje: "Completa todos los campos"
         });
@@ -73,7 +89,7 @@ router.put("/:id", (req, res) => {
         WHERE iddestino = ?
     `;
 
-    conexion.query(sql, [nombre, ubicacion, precio, id], (error, resultado) => {
+    conexion.query(sql, [nombre.trim(), ubicacion.trim(), precioNumerico, id], (error, resultado) => {
         if (error) {
             return res.status(500).json({
                 mensaje: "Error al actualizar destino",

@@ -1,7 +1,10 @@
-
 import { useEffect, useState } from 'react';
 
-const API_URL = 'https://travelgo-backend-wsel.onrender.com/api/destinos';
+const API_URL =
+  `${import.meta.env.VITE_API_URL ||
+    (import.meta.env.PROD
+      ? 'https://travelgo-backend-wsel.onrender.com'
+      : 'http://localhost:3001')}/api/destinos`;
 
 const formularioVacio = {
   nombre: '',
@@ -16,6 +19,7 @@ export function Destinos() {
   const [buscarId, setBuscarId] = useState('');
   const [mensaje, setMensaje] = useState('');
   const [error, setError] = useState('');
+  const [cargando, setCargando] = useState(false);
 
   // CARGAR DESTINOS
   const cargarDestinos = async () => {
@@ -28,6 +32,7 @@ export function Destinos() {
 
       const data = await response.json();
       setDestinos(data);
+      setError('');
     } catch (err) {
       setError(err.message);
     }
@@ -37,14 +42,12 @@ export function Destinos() {
     cargarDestinos();
   }, []);
 
-  // BÚSQUEDA EXACTA POR ID
-  const destinosFiltrados = destinos.filter((item) => {
-    if (!buscarId.trim()) return true;
+  // FILTRAR DESTINOS
+  const destinosFiltrados = destinos.filter((item) =>
+    String(item.id_destino).includes(buscarId.trim())
+  );
 
-    return String(item.id_destino) === buscarId.trim();
-  });
-
-  // CAPTURAR DATOS DEL FORMULARIO
+  // CAPTURAR DATOS
   const handleChange = (event) => {
     setForm({
       ...form,
@@ -52,11 +55,13 @@ export function Destinos() {
     });
   };
 
-  // REGISTRAR O ACTUALIZAR DESTINO
+  // REGISTRAR O ACTUALIZAR
   const handleSubmit = async (event) => {
     event.preventDefault();
+
     setMensaje('');
     setError('');
+    setCargando(true);
 
     try {
       const response = await fetch(
@@ -67,7 +72,8 @@ export function Destinos() {
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            ...form,
+            nombre: form.nombre.trim(),
+            ubicacion: form.ubicacion.trim(),
             precio: Number(form.precio)
           })
         }
@@ -79,7 +85,8 @@ export function Destinos() {
         throw new Error(data.mensaje || 'No se pudo guardar el destino');
       }
 
-      setMensaje(data.mensaje);
+      setMensaje(data.mensaje || 'Destino guardado correctamente');
+
       setForm(formularioVacio);
       setEditingId(null);
       setBuscarId('');
@@ -88,6 +95,8 @@ export function Destinos() {
 
     } catch (err) {
       setError(err.message);
+    } finally {
+      setCargando(false);
     }
   };
 
@@ -132,12 +141,10 @@ export function Destinos() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          data.mensaje || 'No se pudo eliminar el destino'
-        );
+        throw new Error(data.mensaje || 'No se pudo eliminar el destino');
       }
 
-      setMensaje(data.mensaje);
+      setMensaje(data.mensaje || 'Destino eliminado correctamente');
 
       if (editingId === id) {
         cancelarEdicion();
@@ -169,7 +176,6 @@ export function Destinos() {
 
       <div className="admin-grid">
 
-        {/* FORMULARIO */}
         <form className="admin-form" onSubmit={handleSubmit}>
 
           <h2>
@@ -219,8 +225,13 @@ export function Destinos() {
             <button
               type="submit"
               className="primary-button button"
+              disabled={cargando}
             >
-              {editingId ? 'Actualizar destino' : 'Guardar destino'}
+              {cargando
+                ? 'Guardando...'
+                : editingId
+                  ? 'Actualizar destino'
+                  : 'Guardar destino'}
             </button>
 
             {editingId && (
@@ -236,12 +247,10 @@ export function Destinos() {
           </div>
         </form>
 
-        {/* TABLA DE DESTINOS */}
         <div className="admin-table-wrap">
 
           <h2>Destinos registrados</h2>
 
-          {/* BUSCADOR POR ID */}
           <div className="buscador">
 
             <input
@@ -275,7 +284,6 @@ export function Destinos() {
               </thead>
 
               <tbody>
-
                 {destinosFiltrados.map((item) => (
 
                   <tr key={item.id_destino}>
@@ -316,8 +324,8 @@ export function Destinos() {
                   </tr>
 
                 ))}
-
               </tbody>
+
             </table>
 
           ) : (

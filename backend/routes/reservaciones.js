@@ -3,7 +3,9 @@ const express = require("express");
 const router = express.Router();
 const conexion = require("../config/db");
 
+// ========================================
 // CONSULTAR RESERVACIONES
+// ========================================
 router.get("/", (req, res) => {
     const sql = `
         SELECT
@@ -24,6 +26,8 @@ router.get("/", (req, res) => {
 
     conexion.query(sql, (error, resultados) => {
         if (error) {
+            console.error("Error al consultar:", error);
+
             return res.status(500).json({
                 mensaje: "Error al consultar reservaciones",
                 error: error.message
@@ -34,8 +38,12 @@ router.get("/", (req, res) => {
     });
 });
 
+// ========================================
 // REGISTRAR RESERVACIÓN
+// ========================================
 router.post("/", (req, res) => {
+    console.log("DATOS RECIBIDOS:", req.body);
+
     const {
         nombre_cliente,
         fecha_viaje,
@@ -56,7 +64,8 @@ router.post("/", (req, res) => {
         destino < 1
     ) {
         return res.status(400).json({
-            mensaje: "Completa todos los campos correctamente"
+            mensaje: "Completa todos los campos correctamente",
+            datos_recibidos: req.body
         });
     }
 
@@ -79,6 +88,8 @@ router.post("/", (req, res) => {
         ],
         (error, resultado) => {
             if (error) {
+                console.error("Error al registrar:", error);
+
                 return res.status(500).json({
                     mensaje: "Error al registrar reservación",
                     error: error.message
@@ -99,7 +110,9 @@ router.post("/", (req, res) => {
     );
 });
 
+// ========================================
 // EDITAR RESERVACIÓN
+// ========================================
 router.put("/:id", (req, res) => {
     const id = Number(req.params.id);
 
@@ -154,6 +167,8 @@ router.put("/:id", (req, res) => {
         ],
         (error, resultado) => {
             if (error) {
+                console.error("Error al actualizar:", error);
+
                 return res.status(500).json({
                     mensaje: "Error al actualizar reservación",
                     error: error.message
@@ -173,7 +188,9 @@ router.put("/:id", (req, res) => {
     );
 });
 
+// ========================================
 // ELIMINAR RESERVACIÓN
+// ========================================
 router.delete("/:id", (req, res) => {
     const id = Number(req.params.id);
 
@@ -190,6 +207,8 @@ router.delete("/:id", (req, res) => {
 
     conexion.query(sql, [id], (error, resultado) => {
         if (error) {
+            console.error("Error al eliminar:", error);
+
             return res.status(500).json({
                 mensaje: "Error al eliminar reservación",
                 error: error.message

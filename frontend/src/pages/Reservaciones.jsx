@@ -1,8 +1,13 @@
 
 import { useEffect, useState } from 'react';
 
-const API_URL = 'https://travelgo-backend-wsel.onrender.com/api/reservaciones';
-const DESTINOS_URL = 'https://travelgo-backend-wsel.onrender.com/api/destinos';
+const API_BASE_URL =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD
+    ? 'https://travelgo-backend-wsel.onrender.com'
+    : 'http://localhost:3001');
+const API_URL = `${API_BASE_URL}/api/reservaciones`;
+const DESTINOS_URL = `${API_BASE_URL}/api/destinos`;
 
 const emptyForm = {
   nombre_cliente: '',
@@ -10,12 +15,6 @@ const emptyForm = {
   cantidad_personas: '',
   id_destino: ''
 };
-
-const formatoDinero = (cantidad) =>
-  Number(cantidad || 0).toLocaleString('es-MX', {
-    style: 'currency',
-    currency: 'MXN'
-  });
 
 export function Reservaciones() {
   const [reservaciones, setReservaciones] = useState([]);
@@ -26,7 +25,29 @@ export function Reservaciones() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  // CARGAR INFORMACIÓN
+  // DESTINO SELECCIONADO
+  const destinoSeleccionado = destinos.find(
+    (item) => String(item.id_destino) === String(form.id_destino)
+  );
+
+  // PRECIO POR PERSONA Y TOTAL AUTOMÁTICO
+  const precioPersona = destinoSeleccionado
+    ? parseFloat(destinoSeleccionado.precio) || 0
+    : 0;
+
+  const cantidadPersonas = Number(form.cantidad_personas) || 0;
+
+  const total = precioPersona * cantidadPersonas;
+
+  // FORMATO DE DINERO
+  const formatoDinero = (cantidad) =>
+    Number(cantidad || 0).toLocaleString('es-MX', {
+      style: 'currency',
+      currency: 'MXN',
+      minimumFractionDigits: 2
+    });
+
+  // CARGAR RESERVACIONES Y DESTINOS
   const cargar = async () => {
     setError('');
 
@@ -37,11 +58,15 @@ export function Reservaciones() {
       ]);
 
       if (!resReservaciones.ok || !resDestinos.ok) {
-        throw new Error('No se pudo cargar la información');
+        throw new Error('No se pudo cargar la información.');
       }
 
-      setReservaciones(await resReservaciones.json());
-      setDestinos(await resDestinos.json());
+      const datosReservaciones = await resReservaciones.json();
+      const datosDestinos = await resDestinos.json();
+
+      setReservaciones(datosReservaciones);
+      setDestinos(datosDestinos);
+
     } catch (err) {
       setError(err.message);
     }
@@ -51,20 +76,35 @@ export function Reservaciones() {
     cargar();
   }, []);
 
-  // DESTINO Y CÁLCULOS AUTOMÁTICOS
-  const destinoSeleccionado = destinos.find(
-    (item) => String(item.id_destino) === String(form.id_destino)
-  );
-
-  const precioPersona = Number(destinoSeleccionado?.precio || 0);
-  const cantidadPersonas = Number(form.cantidad_personas || 0);
-  const total = precioPersona * cantidadPersonas;
-
-  // BÚSQUEDA EXACTA POR ID
+  // BUSCAR POR ID EXACTO
   const reservacionesFiltradas = reservaciones.filter((item) => {
-    if (!buscarId.trim()) return true;
+    if (buscarId.trim() === '') {
+      return true;
+    }
+
     return String(item.id_reservacion) === buscarId.trim();
   });
+
+  // BUSCAR RESERVACIÓN
+  const buscarReservacion = () => {
+    setMessage('');
+    setError('');
+
+    if (!buscarId.trim()) {
+      setError('Escribe el ID de la reservación que deseas buscar.');
+      return;
+    }
+
+    const encontrada = reservaciones.find(
+      (item) => String(item.id_reservacion) === buscarId.trim()
+    );
+
+    if (!encontrada) {
+      setError('No se encontró una reservación con ese ID.');
+    } else {
+      setMessage('Reservación encontrada correctamente.');
+    }
+  };
 
   // CAPTURAR DATOS
   const handleChange = (event) => {
@@ -80,6 +120,16 @@ export function Reservaciones() {
     setError('');
     setMessage('');
 
+    if (
+      !form.nombre_cliente.trim() ||
+      !destinoSeleccionado ||
+      !form.fecha_viaje ||
+      cantidadPersonas < 1
+    ) {
+      setError('Completa todos los campos correctamente.');
+      return;
+    }
+
     try {
       const response = await fetch(
         editingId ? `${API_URL}/${editingId}` : API_URL,
@@ -89,8 +139,9 @@ export function Reservaciones() {
             'Content-Type': 'application/json'
           },
           body: JSON.stringify({
-            ...form,
-            cantidad_personas: Number(form.cantidad_personas),
+            nombre_cliente: form.nombre_cliente.trim(),
+            fecha_viaje: form.fecha_viaje,
+            cantidad_personas: cantidadPersonas,
             id_destino: Number(form.id_destino)
           })
         }
@@ -99,7 +150,7 @@ export function Reservaciones() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.mensaje || 'No se pudo guardar');
+        throw new Error(data.mensaje || 'No se pudo guardar.');
       }
 
       setMessage(
@@ -113,12 +164,13 @@ export function Reservaciones() {
       setBuscarId('');
 
       await cargar();
+
     } catch (err) {
       setError(err.message);
     }
   };
 
-  // EDITAR
+  // EDITAR RESERVACIÓN
   const editar = (item) => {
     setEditingId(item.id_reservacion);
 
@@ -141,7 +193,7 @@ export function Reservaciones() {
     setError('');
   };
 
-  // ELIMINAR
+  // ELIMINAR RESERVACIÓN
   const eliminar = async (id) => {
     if (!window.confirm('¿Estás seguro de eliminar esta reservación?')) {
       return;
@@ -158,7 +210,7 @@ export function Reservaciones() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.mensaje || 'No se pudo eliminar');
+        throw new Error(data.mensaje || 'No se pudo eliminar.');
       }
 
       setMessage('Reservación eliminada correctamente.');
@@ -168,27 +220,24 @@ export function Reservaciones() {
       }
 
       await cargar();
+
     } catch (err) {
       setError(err.message);
     }
   };
 
-  // PRECIO POR PERSONA EN CADA RESERVACIÓN
-  const obtenerPrecioPersona = (item) => {
+  // OBTENER PRECIO DE CADA DESTINO
+  const obtenerPrecio = (item) => {
     const destino = destinos.find(
       (d) => String(d.id_destino) === String(item.id_destino)
     );
 
-    if (destino) return Number(destino.precio || 0);
-
-    const personas = Number(item.cantidad_personas || 0);
-    const totalGuardado = Number(item.total || 0);
-
-    return personas > 0 ? totalGuardado / personas : 0;
+    return Number(destino?.precio || 0);
   };
 
   return (
     <main className="admin-page">
+
       <h1>Administración de reservaciones</h1>
 
       {message && (
@@ -203,6 +252,7 @@ export function Reservaciones() {
 
         {/* FORMULARIO */}
         <form className="admin-form" onSubmit={handleSubmit}>
+
           <h2>
             {editingId ? 'Editar reservación' : 'Registrar reservación'}
           </h2>
@@ -210,6 +260,7 @@ export function Reservaciones() {
           <label>
             Nombre del cliente
             <input
+              type="text"
               name="nombre_cliente"
               value={form.nombre_cliente}
               onChange={handleChange}
@@ -255,7 +306,7 @@ export function Reservaciones() {
                   key={item.id_destino}
                   value={item.id_destino}
                 >
-                  {item.nombre}
+                  {item.nombre} - {formatoDinero(item.precio)} por persona
                 </option>
               ))}
             </select>
@@ -276,16 +327,18 @@ export function Reservaciones() {
           </label>
 
           {/* TOTAL AUTOMÁTICO */}
-          <label>
-            Total de la reservación
-            <input
-              type="text"
-              value={formatoDinero(total)}
-              readOnly
-            />
-          </label>
+          <div className="total-reservacion">
+            <h3>
+              Total de la reservación: {formatoDinero(total)}
+            </h3>
+
+            <p>
+              {cantidadPersonas} persona(s) × {formatoDinero(precioPersona)}
+            </p>
+          </div>
 
           <div className="form-actions">
+
             <button className="primary-button button" type="submit">
               {editingId ? 'Actualizar reservación' : 'Guardar reservación'}
             </button>
@@ -299,31 +352,54 @@ export function Reservaciones() {
                 Cancelar
               </button>
             )}
+
           </div>
         </form>
 
-        {/* TABLA Y BUSCADOR */}
+        {/* TABLA DE RESERVACIONES */}
         <div className="admin-table-wrap">
+
           <h2>Reservaciones registradas</h2>
 
+          {/* BUSCADOR POR ID */}
           <div className="buscador">
+
             <input
               type="number"
+              min="1"
               placeholder="Buscar reservación por ID..."
               value={buscarId}
-              onChange={(e) => setBuscarId(e.target.value)}
+              onChange={(e) => {
+                setBuscarId(e.target.value);
+                setError('');
+                setMessage('');
+              }}
             />
 
             <button
               type="button"
-              onClick={() => setBuscarId('')}
+              onClick={buscarReservacion}
+            >
+              Buscar
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setBuscarId('');
+                setError('');
+                setMessage('');
+              }}
             >
               Limpiar
             </button>
+
           </div>
 
           {reservacionesFiltradas.length > 0 ? (
+
             <table className="admin-table">
+
               <thead>
                 <tr>
                   <th>ID</th>
@@ -338,20 +414,24 @@ export function Reservaciones() {
               </thead>
 
               <tbody>
+
                 {reservacionesFiltradas.map((item) => (
+
                   <tr key={item.id_reservacion}>
+
                     <td>{item.id_reservacion}</td>
                     <td>{item.nombre_cliente}</td>
                     <td>{String(item.fecha_viaje).slice(0, 10)}</td>
                     <td>{item.cantidad_personas}</td>
                     <td>{item.destino}</td>
-                    <td>
-                      {formatoDinero(obtenerPrecioPersona(item))}
-                    </td>
+
+                    <td>{formatoDinero(obtenerPrecio(item))}</td>
+
                     <td>{formatoDinero(item.total)}</td>
 
                     <td>
                       <div className="row-actions">
+
                         <button
                           type="button"
                           className="edit-button"
@@ -367,17 +447,28 @@ export function Reservaciones() {
                         >
                           Eliminar
                         </button>
+
                       </div>
                     </td>
+
                   </tr>
+
                 ))}
+
               </tbody>
+
             </table>
+
           ) : (
+
             <div className="empty-state">
-              No se encontraron reservaciones con ese ID.
+              {buscarId
+                ? 'No se encontró una reservación con ese ID.'
+                : 'No hay reservaciones registradas.'}
             </div>
+
           )}
+
         </div>
       </div>
     </main>

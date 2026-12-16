@@ -2,7 +2,7 @@ const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
 
-const conexion = require("./config/db");
+
 
 const app = express();
 
@@ -20,6 +20,20 @@ const reservacionesRoutes = require("./routes/reservaciones");
 
 app.use("/api/destinos", destinosRoutes);
 app.use("/api/reservaciones", reservacionesRoutes);
+app.get("/api/health/database", (req, res) => {
+    const conexion = require("./config/db");
+
+    conexion.query("SELECT 1 AS conectado", (error) => {
+        if (error) {
+            return res.status(500).json({
+                conectado: false,
+                error: error.message
+            });
+        }
+
+        res.json({ conectado: true });
+    });
+});
 
 // Iniciar servidor
 const PORT = process.env.PORT || 3001;
